@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聊天室.xlsx - Excel</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="xl-window">
+
+    <!-- 标题栏 -->
+    <div class="xl-titlebar" id="dragBar">
+      <div class="xl-titlebar-icon">Excel</div>
+      <div class="xl-titlebar-text">聊天室.xlsx - Excel</div>
+      <div class="xl-titlebar-btns">
+        <button class="xl-tb" id="minBtn" title="最小化">&#8211;</button>
+        <button class="xl-tb" id="maxBtn" title="最大化">&#9744;</button>
+        <button class="xl-tb xl-close" id="closeBtn" title="关闭">&#10005;</button>
+      </div>
+    </div>
+
+    <!-- 标签栏 -->
+    <div class="xl-tabs" id="tabs">
+      <span class="xl-tab xl-tab-file" data-tab="file">文件</span>
+      <span class="xl-tab active" data-tab="home">开始</span>
+      <span class="xl-tab" data-tab="insert">插入</span>
+      <span class="xl-tab" data-tab="layout">页面布局</span>
+      <span class="xl-tab" data-tab="formula">公式</span>
+      <span class="xl-tab" data-tab="data">数据</span>
+      <span class="xl-tab" data-tab="review">审阅</span>
+      <span class="xl-tab" data-tab="view">视图</span>
+    </div>
+
+    <!-- 功能区 -->
+    <div class="xl-ribbon">
+      <div class="xl-ribbon-group">
+        <button class="xl-rb" id="clearBtn" title="清空记录">清</button>
+        <button class="xl-rb" id="fullBtn" title="全屏">&#9974;</button>
+      </div>
+      <div class="xl-ribbon-group">
+        <span class="xl-ribbon-label">在线 <b id="onlineStat">0</b></span>
+        <span class="xl-ribbon-label">消息 <b id="countStat">0</b></span>
+      </div>
+      <div class="xl-ribbon-group" style="flex:1">
+        <input type="text" class="xl-rb-input name" id="nameInput" maxlength="20" placeholder="你的昵称" />
+        <input type="text" class="xl-rb-input disabled" value="宋体" readonly />
+        <input type="text" class="xl-rb-input disabled" value="11" readonly />
+        <button class="xl-rb bi b" title="加粗">B</button>
+        <button class="xl-rb bi i" title="斜体">I</button>
+        <button class="xl-rb bi u" title="下划线">U</button>
+      </div>
+    </div>
+
+    <!-- 编辑栏 / 消息输入栏 -->
+    <div class="xl-formulabar">
+      <div class="xl-fb-ref" id="cellRef">C 1</div>
+      <div class="xl-fb-fx">f(x)</div>
+      <input class="xl-fb-input" id="msgInput" placeholder="在此输入，回车发送…" maxlength="2000" />
+      <button class="xl-fb-send" id="sendBtn">发送</button>
+    </div>
+
+    <!-- 列标题 -->
+    <div class="xl-col-header">
+      <div class="xl-rn-header"></div>
+      <div class="xl-col-h xl-col-a">A</div>
+      <div class="xl-col-h xl-col-b">B</div>
+      <div class="xl-col-h xl-col-c">C</div>
+      <div class="xl-col-h xl-col-d">D</div>
+    </div>
+
+    <!-- 数据网格 -->
+    <div class="xl-grid" id="messages">
+      <div style="text-align:center;color:#aaa;padding:60px 20px;font-size:12px;">
+        等待聊天室加载…<br>消息将实时显示在此处
+      </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="xl-bottom">
+      <div class="xl-sheet-tabs">
+        <button class="xl-stab-ctrl" title="导航">&#9664;</button>
+        <span class="xl-stab xl-stab-active" id="sheet1">sheet1</span>
+      </div>
+      <div class="xl-statusbar">
+        <span class="xl-status-left">
+          <span id="readyStat">就绪</span>
+          <span>房间 <b id="roomStat">lobby</b></span>
+          <span id="connStat">连接中…</span>
+        </span>
+        <span class="xl-status-right">
+          <span>共 <b id="rowCount">0</b> 行</span>
+        </span>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="client.js"></script>
+</body>
+</html>

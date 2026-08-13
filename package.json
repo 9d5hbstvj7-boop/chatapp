@@ -1,0 +1,15 @@
+{
+  "name": "fishchat-excel",
+  "version": "1.0.0",
+  "description": "Excel 风格多人聊天室（仿鱼排Excel聊天室，独立后端，可公网部署）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

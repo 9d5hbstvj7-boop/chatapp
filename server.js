@@ -1,0 +1,157 @@
+'use strict';
+
+/**
+ * 独立多人聊天室后端
+ * - HTTP 静态文件服务（public/）
+ * - WebSocket 实时通信（ws）
+ * - 房间隔离：连接 URL 带了 ?room=xxx 即进入对应房间
+ * - 消息持久化：每个房间按 JSONL 存到 data/<room>.jsonl，重启可恢复最近 200 条
+ * - 广播：新消息 / 系统消息（进出） / 在线人数
+ *
+ * 部署：监听 process.env.PORT（默认 3000）。平台 npm install 后会自动拿到 ws。
+ */
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const PUBLIC = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
+
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+/** 房间表：roomId -> { clients:Set<ws>, messages:[] } */
+const rooms = new Map();
+
+function safeRoom(id) {
+  return (id || 'lobby').toString().replace(/[^a-zA-Z0-9_\-]/g, '_').slice(0, 50) || 'lobby';
+}
+
+function roomFile(roomId) {
+  return path.join(DATA_DIR, `${roomId}.jsonl`);
+}
+
+function loadHistory(roomId) {
+  const f = roomFile(roomId);
+  const msgs = [];
+  try {
+    if (fs.existsSync(f)) {
+      const lines = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean);
+      for (const line of lines) {
+        try { msgs.push(JSON.parse(line)); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  return msgs.slice(-200);
+}
+
+function appendHistory(roomId, msg) {
+  try {
+    fs.appendFileSync(roomFile(roomId), JSON.stringify(msg) + '\n');
+  } catch (_) {}
+}
+
+function getRoom(roomId) {
+  if (!rooms.has(roomId)) {
+    rooms.set(roomId, { clients: new Set(), messages: loadHistory(roomId) });
+  }
+  return rooms.get(roomId);
+}
+
+function onlineCount(roomId) {
+  const room = rooms.get(roomId);
+  return room ? room.clients.size : 0;
+}
+
+function broadcast(roomId, payload, except) {
+  const room = rooms.get(roomId);
+  if (!room) return;
+  const str = JSON.stringify(payload);
+  for (const c of room.clients) {
+    if (c !== except && c.readyState === 1) c.send(str);
+  }
+}
+
+// ---------- 静态文件服务 ----------
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml'
+};
+
+const server = http.createServer((req, res) => {
+  let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (urlPath === '/') urlPath = '/index.html';
+  const filePath = path.join(PUBLIC, path.normalize(urlPath));
+  if (!filePath.startsWith(PUBLIC)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404);
+      res.end('Not Found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+// ---------- WebSocket ----------
+const wss = new WebSocketServer({ server });
+
+wss.on('connection', (ws, req) => {
+  const params = new URL(req.url, 'http://localhost').searchParams;
+  const roomId = safeRoom(params.get('room'));
+  const room = getRoom(roomId);
+
+  ws.roomId = roomId;
+  ws.name = '匿名';
+  ws.uid = crypto.randomUUID();
+  room.clients.add(ws);
+
+  ws.on('message', (raw) => {
+    let data;
+    try { data = JSON.parse(raw.toString()); } catch (_) { return; }
+
+    if (data.type === 'join') {
+      if (data.uid) ws.uid = String(data.uid);
+      ws.name = String(data.name || '匿名').replace(/[\r\n]/g, '').slice(0, 20) || '匿名';
+      // 回放历史 + 在线人数给自己
+      ws.send(JSON.stringify({ type: 'history', messages: room.messages }));
+      ws.send(JSON.stringify({ type: 'online', count: onlineCount(roomId) }));
+      // 通知其他人
+      broadcast(roomId, { type: 'system', text: `${ws.name} 加入了聊天室`, ts: Date.now() }, ws);
+      broadcast(roomId, { type: 'online', count: onlineCount(roomId) });
+
+    } else if (data.type === 'msg') {
+      const text = String(data.text || '').slice(0, 2000);
+      if (!text.trim()) return;
+      const msg = { type: 'chat', uid: ws.uid, name: ws.name, text, ts: Date.now() };
+      room.messages.push(msg);
+      if (room.messages.length > 500) room.messages.shift();
+      appendHistory(roomId, msg);
+      broadcast(roomId, msg);
+    }
+  });
+
+  ws.on('close', () => {
+    room.clients.delete(ws);
+    broadcast(roomId, { type: 'system', text: `${ws.name} 离开了聊天室`, ts: Date.now() });
+    broadcast(roomId, { type: 'online', count: onlineCount(roomId) });
+  });
+
+  ws.on('error', () => {});
+});
+
+server.listen(PORT, () => {
+  console.log(`[fishchat] server running on http://localhost:${PORT}`);
+});
