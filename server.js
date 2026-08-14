@@ -5,8 +5,9 @@
  * - HTTP 静态文件服务（public/）
  * - WebSocket 实时通信（ws）
  * - 房间隔离：连接 URL 带了 ?room=xxx 即进入对应房间
- * - 消息持久化：每个房间按 JSONL 存到 data/<room>.jsonl，重启可恢复最近 200 条
- * - 广播：新消息 / 系统消息（进出） / 在线人数
+ * - 消息持久化：每个房间按 JSONL 存到 data/<room>.jsonl，重启可恢复最近 1000 条
+ * - 记录上限：内存与落盘均保留最近 1000 条，超出自动删除最旧的
+ * - 广播：新消息 / 系统消息（进出） / 在线人数 / 管理员清空
  *
  * 部署：监听 process.env.PORT（默认 3000）。平台 npm install 后会自动拿到 ws。
  */
@@ -20,6 +21,9 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
+
+const MAX_HISTORY = 1000;                 // 单房间记录上限，超出自动删除最旧
+const ADMIN_KEY = process.env.ADMIN_KEY || 'fishchat-admin'; // 管理员密钥：访问 ?admin=此值 才显示"清空所有记录"
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -45,12 +49,19 @@ function loadHistory(roomId) {
       }
     }
   } catch (_) {}
-  return msgs.slice(-200);
+  return msgs.slice(-MAX_HISTORY);
 }
 
 function appendHistory(roomId, msg) {
   try {
-    fs.appendFileSync(roomFile(roomId), JSON.stringify(msg) + '\n');
+    const f = roomFile(roomId);
+    let lines = [];
+    if (fs.existsSync(f)) {
+      lines = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean);
+    }
+    lines.push(JSON.stringify(msg));
+    if (lines.length > MAX_HISTORY) lines = lines.slice(-MAX_HISTORY);
+    fs.writeFileSync(f, lines.join('\n') + '\n');
   } catch (_) {}
 }
 
@@ -137,7 +148,7 @@ wss.on('connection', (ws, req) => {
       if (!text.trim()) return;
       const msg = { type: 'chat', uid: ws.uid, name: ws.name, kind: 'text', text, ts: Date.now() };
       room.messages.push(msg);
-      if (room.messages.length > 500) room.messages.shift();
+      if (room.messages.length > MAX_HISTORY) room.messages.shift();
       appendHistory(roomId, msg);
       broadcast(roomId, msg);
     } else if (data.type === 'img') {
@@ -145,9 +156,18 @@ wss.on('connection', (ws, req) => {
       if (!img.startsWith('data:image/') || img.length < 50) return;
       const msg = { type: 'chat', uid: ws.uid, name: ws.name, kind: 'image', img, ts: Date.now() };
       room.messages.push(msg);
-      if (room.messages.length > 500) room.messages.shift();
+      if (room.messages.length > MAX_HISTORY) room.messages.shift();
       appendHistory(roomId, msg);
       broadcast(roomId, msg);
+    } else if (data.type === 'clearall') {
+      if (data.admin !== ADMIN_KEY) return;   // 仅管理员可清空
+      room.messages = [];
+      try { fs.writeFileSync(roomFile(roomId), ''); } catch (_) {}
+      broadcast(roomId, { type: 'cleared', ts: Date.now() });
+      const sys = { type: 'chat', uid: 'system', name: '系统', kind: 'text', text: '聊天记录已被管理员清空', ts: Date.now() };
+      room.messages.push(sys);
+      appendHistory(roomId, sys);
+      broadcast(roomId, sys);
     }
   });
 

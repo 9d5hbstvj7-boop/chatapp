@@ -89,6 +89,9 @@ body {
 }
 .xl-rb:hover { background: #dce6f0; }
 .xl-rb:active { background: #cfe0f1; }
+.xl-rb-admin { width: auto; padding: 0 10px; background: #c0392b; color: #fff; }
+.xl-rb-admin:hover { background: #a93226; }
+.xl-rb-admin:active { background: #922b21; }
 .xl-ribbon-label { font-size: 11px; color: #444; margin: 0 6px; white-space: nowrap; }
 .xl-ribbon-label b { color: #185C37; font-size: 13px; }
 .xl-rb-input {

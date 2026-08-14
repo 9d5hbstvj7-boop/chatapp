@@ -23,6 +23,12 @@ roomStatEl.textContent = room;
 
 const colHeaderEl = document.getElementById('colHeader');
 
+// ---------- 管理员（仅带 ?admin=密钥 访问才显示"清空所有记录"） ----------
+const ADMIN_KEY = 'fishchat-admin';
+const isAdmin = qs.get('admin') === ADMIN_KEY;
+const clearAllBtn = document.getElementById('clearAllBtn');
+if (isAdmin) clearAllBtn.style.display = '';
+
 // ---------- 身份（本地记住） ----------
 function genUid() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -168,6 +174,8 @@ function connect() {
       renderSystem(data.text, data.ts);
     } else if (data.type === 'online') {
       onlineStatEl.textContent = data.count;
+    } else if (data.type === 'cleared') {
+      wipeLocalView();
     }
   };
   ws.onclose = () => {
@@ -229,11 +237,17 @@ nameInput.addEventListener('change', () => {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', name: n, uid: myUid }));
 });
 
-clearBtn.addEventListener('click', () => {
+function wipeLocalView() {
   messagesEl.innerHTML = '';
   rowNum = 0; msgCount = 0;
   countStatEl.textContent = 0;
   rowCountEl.textContent = 0;
+}
+clearBtn.addEventListener('click', wipeLocalView);
+clearAllBtn.addEventListener('click', () => {
+  if (!confirm('确定清空本房间所有聊天记录？此操作对所有人生效，且不可恢复。')) return;
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'clearall', admin: ADMIN_KEY }));
+  else alert('连接未就绪，稍后再试');
 });
 fullBtn.addEventListener('click', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
