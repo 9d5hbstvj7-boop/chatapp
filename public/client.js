@@ -104,7 +104,7 @@ function addRow(cellsHtml, cls) {
   row.innerHTML = `<div class="xl-rn"></div>` + cellsHtml;
   messagesEl.appendChild(row);
   row.querySelector('.xl-rn').textContent = ++rowNum;
-  row.addEventListener('click', () => selectRow(row));
+  row.addEventListener('click', (e) => { if (e.target.closest('.xl-img')) return; selectRow(row); });
   if (autoScroll) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 function renderRow(m, animate) {
@@ -133,7 +133,7 @@ function renderSystem(text, ts) {
     emptyCells();
   messagesEl.appendChild(row);
   row.querySelector('.xl-rn').textContent = ++rowNum;
-  row.addEventListener('click', () => selectRow(row));
+  row.addEventListener('click', (e) => { if (e.target.closest('.xl-img')) return; selectRow(row); });
   if (autoScroll) messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 function selectRow(row) {
@@ -204,12 +204,12 @@ imgInput.addEventListener('change', () => {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const max = 800;
+      const max = 1600;
       let w = img.width, h = img.height;
       if (w > max || h > max) { const r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
-      const dataUrl = c.toDataURL('image/jpeg', 0.82);
+      const dataUrl = c.toDataURL('image/jpeg', 0.85);
       if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'img', img: dataUrl }));
       else alert('连接未就绪，稍后再试');
     };
@@ -258,6 +258,12 @@ document.querySelector('.xl-sheet-tabs').addEventListener('click', (e) => {
 // 滚动暂停自动跟随
 messagesEl.addEventListener('scroll', () => {
   autoScroll = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 40;
+});
+
+// 点击图片 → 查看大图（弹窗显示原图尺寸）
+messagesEl.addEventListener('click', (ev) => {
+  const img = ev.target.closest('.xl-img');
+  if (img) openLightbox(img.getAttribute('src'));
 });
 
 applyGrid();
@@ -316,5 +322,15 @@ document.addEventListener('click', (ev) => {
     toggleEmojiPanel(false);
   }
 });
+
+// ---------- 查看大图（点击图片弹窗，显示原图尺寸） ----------
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightboxImg');
+function openLightbox(src) {
+  lightboxImg.src = src;
+  lightbox.style.display = 'flex';
+}
+function closeLightbox() { lightbox.style.display = 'none'; lightboxImg.removeAttribute('src'); }
+lightbox.addEventListener('click', closeLightbox);
 
 connect();

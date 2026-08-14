@@ -141,7 +141,7 @@ wss.on('connection', (ws, req) => {
       appendHistory(roomId, msg);
       broadcast(roomId, msg);
     } else if (data.type === 'img') {
-      const img = String(data.img || '').slice(0, 4000000);
+      const img = String(data.img || '').slice(0, 9000000);
       if (!img.startsWith('data:image/') || img.length < 50) return;
       const msg = { type: 'chat', uid: ws.uid, name: ws.name, kind: 'image', img, ts: Date.now() };
       room.messages.push(msg);
