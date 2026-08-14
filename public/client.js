@@ -21,6 +21,8 @@ const cellRefEl = document.getElementById('cellRef');
 
 roomStatEl.textContent = room;
 
+const colHeaderEl = document.getElementById('colHeader');
+
 // ---------- 身份（本地记住） ----------
 function genUid() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -52,6 +54,50 @@ function setConn(state) {
 }
 
 // ---------- 渲染 ----------
+// ---------- 网格列（铺满全屏，仿真实 Excel 列标 A B C D …） ----------
+function colLetter(n) {
+  let s = '';
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+let columnsTotal = 4;
+function calcCols() {
+  const base = 50 + 115 + 150 + 300; // 行号 + A/B/C 列宽
+  const rest = Math.max(8, Math.ceil((window.innerWidth - base) / 64) + 8);
+  return 4 + rest;
+}
+function buildColHeader() {
+  let h = '<div class="xl-rn-header"></div>';
+  for (let i = 1; i <= columnsTotal; i++) h += `<div class="xl-col-h">${colLetter(i)}</div>`;
+  colHeaderEl.innerHTML = h;
+}
+function emptyCells() {
+  let s = '';
+  const n = columnsTotal - 3;
+  for (let i = 0; i < n; i++) s += '<div class="xl-cell xl-cell-empty"></div>';
+  return s;
+}
+function adjustRowCells(row) {
+  const targetEmpty = columnsTotal - 3;
+  const empties = row.querySelectorAll('.xl-cell-empty');
+  let cur = empties.length;
+  if (cur < targetEmpty) {
+    const frag = document.createDocumentFragment();
+    for (let k = cur; k < targetEmpty; k++) { const d = document.createElement('div'); d.className = 'xl-cell xl-cell-empty'; frag.appendChild(d); }
+    row.appendChild(frag);
+  } else if (cur > targetEmpty) {
+    const list = row.querySelectorAll('.xl-cell-empty');
+    for (let k = cur - 1; k >= targetEmpty; k--) list[k].remove();
+  }
+}
+function applyGrid() {
+  columnsTotal = calcCols();
+  const tpl = `50px 115px 150px 300px repeat(${columnsTotal - 4}, 64px)`;
+  document.documentElement.style.setProperty('--grid-cols', tpl);
+  buildColHeader();
+  document.querySelectorAll('.xl-row').forEach(adjustRowCells);
+}
+
 function addRow(cellsHtml, cls) {
   const row = document.createElement('div');
   row.className = 'xl-row' + (cls ? ' ' + cls : '');
@@ -68,7 +114,7 @@ function renderRow(m, animate) {
     <div class="xl-cell xl-cell-a">${esc(m.name)}</div>
     <div class="xl-cell xl-cell-b">${fmtTime(m.ts)}</div>
     <div class="xl-cell xl-cell-c">${esc(m.text)}</div>
-    <div class="xl-cell xl-cell-d"></div>
+    ${emptyCells()}
   `, cls);
   msgCount++;
   countStatEl.textContent = msgCount;
@@ -81,7 +127,7 @@ function renderSystem(text, ts) {
     `<div class="xl-cell xl-cell-a">系统</div>` +
     `<div class="xl-cell xl-cell-b">${fmtTime(ts)}</div>` +
     `<div class="xl-cell xl-cell-c">${esc(text)}</div>` +
-    `<div class="xl-cell xl-cell-d"></div>`;
+    emptyCells();
   messagesEl.appendChild(row);
   row.querySelector('.xl-rn').textContent = ++rowNum;
   row.addEventListener('click', () => selectRow(row));
@@ -182,4 +228,10 @@ messagesEl.addEventListener('scroll', () => {
   autoScroll = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 40;
 });
 
+applyGrid();
+let rzTimer = null;
+window.addEventListener('resize', () => {
+  if (rzTimer) clearTimeout(rzTimer);
+  rzTimer = setTimeout(applyGrid, 150);
+});
 connect();

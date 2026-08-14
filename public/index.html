@@ -60,14 +60,8 @@
       <button class="xl-fb-send" id="sendBtn">发送</button>
     </div>
 
-    <!-- 列标题 -->
-    <div class="xl-col-header">
-      <div class="xl-rn-header"></div>
-      <div class="xl-col-h xl-col-a">A</div>
-      <div class="xl-col-h xl-col-b">B</div>
-      <div class="xl-col-h xl-col-c">C</div>
-      <div class="xl-col-h xl-col-d">D</div>
-    </div>
+    <!-- 列标题（由 JS 按屏幕宽度铺满生成 A B C D …） -->
+    <div class="xl-col-header" id="colHeader"></div>
 
     <!-- 数据网格 -->
     <div class="xl-grid" id="messages">

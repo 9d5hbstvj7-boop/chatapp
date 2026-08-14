@@ -142,28 +142,24 @@ body {
 }
 .xl-fb-send:hover { background: #185C37; }
 
-/* ── 列标题 ── */
+/* ── 列标题（铺满全屏，仿真实 Excel 列标 A B C D …） ── */
 .xl-col-header {
   flex-shrink: 0; height: 18px;
   background: #f3f3f3;
   border-bottom: 1px solid #c4c4c4;
-  display: flex; min-width: 0;
+  display: grid; grid-template-columns: var(--grid-cols, 50px 115px 150px 300px repeat(30, 64px));
+  min-width: 0;
 }
 .xl-rn-header {
-  padding: 0 20px; width: 50px; flex-shrink: 0;
   border-right: 1px solid #c4c4c4; background: #f3f3f3; box-sizing: border-box;
 }
 .xl-col-h {
-  flex-shrink: 0; height: 100%;
+  height: 100%;
   border-right: 1px solid #c4c4c4;
   display: flex; align-items: center; justify-content: center;
   font-size: 11px; color: #333; background: #f3f3f3; user-select: none;
-  box-sizing: border-box;
+  box-sizing: border-box; overflow: hidden;
 }
-.xl-col-a { width: 115px; min-width: 115px; }
-.xl-col-b { width: 150px; min-width: 150px; }
-.xl-col-c { width: 300px; min-width: 300px; }
-.xl-col-d { flex: 1; min-width: 0; }
 
 /* ── 数据网格 ── */
 .xl-grid {
@@ -180,7 +176,10 @@ body {
   display: block; height: 16px; background: #f0f0f0; border-left: 1px solid #d4d4d4;
 }
 
-.xl-row { display: flex; border-bottom: 1px solid #e8e8e8; min-height: 20px; min-width: 0; cursor: cell; }
+.xl-row {
+  display: grid; grid-template-columns: var(--grid-cols, 50px 115px 150px 300px repeat(30, 64px));
+  border-bottom: 1px solid #e8e8e8; min-height: 20px; min-width: 0; cursor: cell;
+}
 .xl-row:hover { background: #e2efda; }
 .xl-row:nth-child(even) { background: #fafafa; }
 .xl-row:nth-child(even):hover { background: #e2efda; }
@@ -188,23 +187,22 @@ body {
 @keyframes _xl_rowFlash { 0% { background: #fff3cd; } 100% { background: transparent; } }
 
 .xl-rn {
-  padding-left: 10px; width: 50px; min-width: 50px; flex-shrink: 0;
+  padding-left: 10px;
   text-align: center; font-size: 10px; color: #666;
   background: #f3f3f3; border-right: 1px solid #d6d6d6;
   display: flex; align-items: center; justify-content: center; user-select: none;
   box-sizing: border-box;
 }
 .xl-cell {
-  flex-shrink: 0; padding: 2px 6px;
+  padding: 2px 6px;
   font-size: 11px; color: #333;
   border-right: 1px solid #e8e8e8;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   line-height: 1.5; box-sizing: border-box;
 }
-.xl-cell-a { width: 115px; min-width: 115px; font-size: 10px; color: #555; }
-.xl-cell-b { width: 150px; min-width: 150px; font-weight: 600; }
-.xl-cell-c { width: 300px; min-width: 300px; white-space: normal; word-break: break-word; }
-.xl-cell-d { flex: 1; min-width: 0; }
+.xl-cell-a { font-size: 10px; color: #555; }
+.xl-cell-b { font-weight: 600; }
+.xl-cell-c { white-space: normal; word-break: break-word; }
 .xl-row.mine .xl-cell-a { color: #185C37; font-weight: 600; }
 .xl-row.sys .xl-cell-a, .xl-row.sys .xl-cell-c { color: #999; font-style: italic; }
 .xl-row.sys { background: #fbfbfb; }
