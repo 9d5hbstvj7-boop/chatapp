@@ -135,7 +135,15 @@ wss.on('connection', (ws, req) => {
     } else if (data.type === 'msg') {
       const text = String(data.text || '').slice(0, 2000);
       if (!text.trim()) return;
-      const msg = { type: 'chat', uid: ws.uid, name: ws.name, text, ts: Date.now() };
+      const msg = { type: 'chat', uid: ws.uid, name: ws.name, kind: 'text', text, ts: Date.now() };
+      room.messages.push(msg);
+      if (room.messages.length > 500) room.messages.shift();
+      appendHistory(roomId, msg);
+      broadcast(roomId, msg);
+    } else if (data.type === 'img') {
+      const img = String(data.img || '').slice(0, 4000000);
+      if (!img.startsWith('data:image/') || img.length < 50) return;
+      const msg = { type: 'chat', uid: ws.uid, name: ws.name, kind: 'image', img, ts: Date.now() };
       room.messages.push(msg);
       if (room.messages.length > 500) room.messages.shift();
       appendHistory(roomId, msg);

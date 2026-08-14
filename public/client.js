@@ -110,10 +110,13 @@ function addRow(cellsHtml, cls) {
 function renderRow(m, animate) {
   const mine = m.uid && m.uid === myUid;
   const cls = (mine ? 'mine ' : '') + (animate ? 'xl-row-new' : '');
+  const cHtml = m.kind === 'image'
+    ? `<img class="xl-img" src="${m.img}" alt="图片" />`
+    : esc(m.text);
   addRow(`
     <div class="xl-cell xl-cell-a">${esc(m.name)}</div>
     <div class="xl-cell xl-cell-b">${fmtTime(m.ts)}</div>
-    <div class="xl-cell xl-cell-c">${esc(m.text)}</div>
+    <div class="xl-cell xl-cell-c">${cHtml}</div>
     ${emptyCells()}
   `, cls);
   msgCount++;
@@ -188,6 +191,35 @@ msgInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
 });
 
+// ---------- 图片发送（前端压缩为 base64，经 WebSocket 发送） ----------
+const imgBtn = document.getElementById('imgBtn');
+const imgInput = document.getElementById('imgInput');
+imgBtn.addEventListener('click', () => imgInput.click());
+imgInput.addEventListener('change', () => {
+  const file = imgInput.files && imgInput.files[0];
+  imgInput.value = '';
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { alert('请选择图片文件'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 800;
+      let w = img.width, h = img.height;
+      if (w > max || h > max) { const r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      const dataUrl = c.toDataURL('image/jpeg', 0.82);
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'img', img: dataUrl }));
+      else alert('连接未就绪，稍后再试');
+    };
+    img.onerror = () => alert('图片加载失败');
+    img.src = reader.result;
+  };
+  reader.onerror = () => alert('读取文件失败');
+  reader.readAsDataURL(file);
+});
+
 // 改昵称
 nameInput.addEventListener('change', () => {
   const n = nameInput.value.trim().slice(0, 20) || myName;
@@ -234,4 +266,55 @@ window.addEventListener('resize', () => {
   if (rzTimer) clearTimeout(rzTimer);
   rzTimer = setTimeout(applyGrid, 150);
 });
+// ---------- 表情面板（纯前端，仿源码，不依赖 fishpi） ----------
+const emojiBtn = document.getElementById('emojiBtn');
+const emojiPanel = document.getElementById('emojiPanel');
+const EMOJI_GROUPS = [
+  { name: '常用', items: ['😀','😁','😂','🤣','😊','😍','😘','😎','🤔','😅','😉','😢','😭','😡','👍','👎','👏','🙏','💪','🎉','❤️','🔥','✨','💯'] },
+  { name: '表情', items: ['😄','😆','😇','🙂','🙃','😋','😜','🤪','😴','😷','🤒','🥳','😏','😬','😱','🥺','😳','🤯','😤','🥰','😈','🤓','🧐','😺'] },
+  { name: '动物', items: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🦄','🐝','🦋','🐢','🐙','🦀','🐠'] },
+  { name: '食物', items: ['🍎','🍊','🍋','🍉','🍇','🍓','🍒','🍑','🍍','🥭','🍌','🍔','🍟','🍕','🌭','🍿','🍰','🍩','🍪','🍫','🍬','🍵','🍺','🍻'] },
+  { name: '手势', items: ['👌','✌️','🤞','🤙','👋','🤝','💡','⭐','🌟','💯','✅','❌','⚡','🌈','☀️','🌙','❄️','💎','🚀','🎁','🧧','🏆','📌','🔔'] },
+];
+let emojiGroupIdx = 0;
+function buildEmojiPanel() {
+  let h = '<div class="xl-emoji-tabs">';
+  EMOJI_GROUPS.forEach((g, i) => {
+    h += `<button class="xl-emoji-tab ${i === emojiGroupIdx ? 'xl-emoji-tab-active' : ''}" data-i="${i}">${g.name}</button>`;
+  });
+  h += '</div><div class="xl-emoji-body">';
+  const items = EMOJI_GROUPS[emojiGroupIdx].items;
+  if (!items.length) h += '<div class="xl-emoji-empty">暂无表情</div>';
+  else items.forEach((e) => { h += `<div class="xl-emoji-item" data-e="${e}">${e}</div>`; });
+  h += '</div>';
+  emojiPanel.innerHTML = h;
+}
+function toggleEmojiPanel(force) {
+  const show = force !== undefined ? force : emojiPanel.style.display === 'none';
+  emojiPanel.style.display = show ? 'flex' : 'none';
+  if (show) buildEmojiPanel();
+}
+function insertEmoji(e) {
+  const el = msgInput;
+  const start = el.selectionStart, end = el.selectionEnd;
+  const v = el.value;
+  el.value = v.slice(0, start) + e + v.slice(end);
+  const pos = start + e.length;
+  el.setSelectionRange(pos, pos);
+  el.focus();
+}
+emojiBtn.addEventListener('click', (ev) => { ev.stopPropagation(); toggleEmojiPanel(); });
+emojiPanel.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+  const tab = ev.target.closest('.xl-emoji-tab');
+  if (tab) { emojiGroupIdx = +tab.dataset.i; buildEmojiPanel(); return; }
+  const item = ev.target.closest('.xl-emoji-item');
+  if (item) insertEmoji(item.dataset.e);
+});
+document.addEventListener('click', (ev) => {
+  if (emojiPanel.style.display !== 'none' && !emojiPanel.contains(ev.target) && ev.target !== emojiBtn) {
+    toggleEmojiPanel(false);
+  }
+});
+
 connect();

@@ -56,8 +56,13 @@
     <div class="xl-formulabar">
       <div class="xl-fb-ref" id="cellRef">C 1</div>
       <div class="xl-fb-fx">f(x)</div>
+      <button class="xl-fb-emoji" id="emojiBtn" type="button" title="表情">😊</button>
+      <button class="xl-fb-img" id="imgBtn" type="button" title="发送图片">🖼️</button>
       <input class="xl-fb-input" id="msgInput" placeholder="在此输入，回车发送…" maxlength="2000" />
+      <input type="file" id="imgInput" accept="image/*" style="display:none" />
       <button class="xl-fb-send" id="sendBtn">发送</button>
+      <!-- 表情面板 -->
+      <div class="xl-emoji-panel" id="emojiPanel" style="display:none"></div>
     </div>
 
     <!-- 列标题（由 JS 按屏幕宽度铺满生成 A B C D …） -->
