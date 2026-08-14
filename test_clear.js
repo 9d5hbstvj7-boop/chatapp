@@ -1,7 +1,7 @@
 'use strict';
 const WebSocket = require('ws');
 const BASE = 'ws://localhost:4180/?room=';
-const ADMIN = 'fishchat-admin';
+const ADMIN_NAME = 'Charona';
 const SUFFIX = Date.now(); // 每次运行用唯一房间，避免磁盘残留数据干扰
 
 function open(room) {
@@ -27,7 +27,7 @@ const userChats = (hist) => (hist.messages || []).filter(m => m.type === 'chat' 
   let pass = 0, fail = 0;
   const ok = (c, msg) => { if (c) { pass++; console.log('PASS', msg); } else { fail++; console.log('FAIL', msg); } };
 
-  // ---- 场景1：鉴权 + 清空 ----
+  // ---- 场景1：昵称鉴权 + 清空 ----
   const R1 = 'adm' + SUFFIX;
   const a = await open(R1);
   const b = await open(R1);
@@ -37,18 +37,20 @@ const userChats = (hist) => (hist.messages || []).filter(m => m.type === 'chat' 
   for (let i = 0; i < 3; i++) b.send(JSON.stringify({ type: 'msg', text: 'm' + i }));
   await new Promise(r => setTimeout(r, 200));
 
-  // 非管理员清空应被拒
-  b.send(JSON.stringify({ type: 'clearall', admin: 'wrong' }));
+  // 非管理员（昵称非 Charona）清空应被拒
+  b.send(JSON.stringify({ type: 'clearall' }));
   await new Promise(r => setTimeout(r, 200));
   const histWrong = await joinHist(b, 'B', 'ub');
-  ok(userChats(histWrong).length === 3, '非管理员清空被拒（仍 3 条用户消息），实际 ' + userChats(histWrong).length);
+  ok(userChats(histWrong).length === 3, '非 Charona 昵称清空被拒（仍 3 条），实际 ' + userChats(histWrong).length);
 
-  // 管理员正确密钥清空
+  // 管理员（昵称 Charona）清空
   let cleared = false;
   b.on('message', (d) => { try { if (JSON.parse(d).type === 'cleared') cleared = true; } catch (_) {} });
-  a.send(JSON.stringify({ type: 'clearall', admin: ADMIN }));
+  a.send(JSON.stringify({ type: 'join', name: ADMIN_NAME, uid: 'ua' })); // a 改名为管理员昵称
+  await new Promise(r => setTimeout(r, 200));
+  a.send(JSON.stringify({ type: 'clearall' }));
   await new Promise(r => setTimeout(r, 300));
-  ok(cleared, '普通用户收到 cleared 广播（界面被清空）');
+  ok(cleared, 'Charona 清空后，其他用户收到 cleared 广播（界面被清空）');
 
   const hist2 = await joinHist(b, 'B', 'ub');
   ok(userChats(hist2).length === 0, '清空后用户消息为 0，实际 ' + userChats(hist2).length);
