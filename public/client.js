@@ -249,7 +249,9 @@ function wipeLocalView() {
 clearBtn.addEventListener('click', wipeLocalView);
 clearAllBtn.addEventListener('click', () => {
   if (!confirm('确定清空本房间所有聊天记录？此操作对所有人生效，且不可恢复。')) return;
-  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'clearall' }));
+  const pwd = prompt('请输入管理员密码：');   // 密码运行时输入，不在代码中硬编码
+  if (pwd === null) return;                  // 点取消
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'clearall', pwd }));
   else alert('连接未就绪，稍后再试');
 });
 fullBtn.addEventListener('click', () => {

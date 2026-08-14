@@ -23,7 +23,8 @@ const PUBLIC = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 
 const MAX_HISTORY = 1000;                 // 单房间记录上限，超出自动删除最旧
-const ADMIN_NAME = 'Charona';             // 管理员昵称：使用此昵称进入聊天室即拥有"清空所有记录"权限
+const ADMIN_NAME = 'Charona';             // 管理员昵称
+const ADMIN_PWD = process.env.ADMIN_PWD || 'changeme-admin'; // 管理员密码：部署务必在环境变量设 ADMIN_PWD 覆盖此占位值
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -160,7 +161,8 @@ wss.on('connection', (ws, req) => {
       appendHistory(roomId, msg);
       broadcast(roomId, msg);
     } else if (data.type === 'clearall') {
-      if (ws.name !== ADMIN_NAME) return;   // 仅昵称为 Charona 者可清空（对所有人生效）
+      // 双校验：昵称必须为 Charona 且密码正确，缺一不可（对所有人生效）
+      if (ws.name !== ADMIN_NAME || String(data.pwd || '') !== ADMIN_PWD) return;
       room.messages = [];
       try { fs.writeFileSync(roomFile(roomId), ''); } catch (_) {}
       broadcast(roomId, { type: 'cleared', ts: Date.now() });

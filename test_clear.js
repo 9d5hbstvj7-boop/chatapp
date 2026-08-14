@@ -43,14 +43,20 @@ const userChats = (hist) => (hist.messages || []).filter(m => m.type === 'chat' 
   const histWrong = await joinHist(b, 'B', 'ub');
   ok(userChats(histWrong).length === 3, '非 Charona 昵称清空被拒（仍 3 条），实际 ' + userChats(histWrong).length);
 
-  // 管理员（昵称 Charona）清空
-  let cleared = false;
-  b.on('message', (d) => { try { if (JSON.parse(d).type === 'cleared') cleared = true; } catch (_) {} });
+  // 管理员（昵称 Charona）但密码错误 → 被拒
   a.send(JSON.stringify({ type: 'join', name: ADMIN_NAME, uid: 'ua' })); // a 改名为管理员昵称
   await new Promise(r => setTimeout(r, 200));
-  a.send(JSON.stringify({ type: 'clearall' }));
+  a.send(JSON.stringify({ type: 'clearall', pwd: 'wrong-pwd' }));
+  await new Promise(r => setTimeout(r, 200));
+  const histPwdWrong = await joinHist(b, 'B', 'ub');
+  ok(userChats(histPwdWrong).length === 3, 'Charona 但密码错误被拒（仍 3 条），实际 ' + userChats(histPwdWrong).length);
+
+  // 管理员（昵称 Charona）+ 正确密码 → 成功
+  let cleared = false;
+  b.on('message', (d) => { try { if (JSON.parse(d).type === 'cleared') cleared = true; } catch (_) {} });
+  a.send(JSON.stringify({ type: 'clearall', pwd: process.env.ADMIN_PWD || 'changeme-admin' }));
   await new Promise(r => setTimeout(r, 300));
-  ok(cleared, 'Charona 清空后，其他用户收到 cleared 广播（界面被清空）');
+  ok(cleared, 'Charona + 正确密码清空后，其他用户收到 cleared 广播（界面被清空）');
 
   const hist2 = await joinHist(b, 'B', 'ub');
   ok(userChats(hist2).length === 0, '清空后用户消息为 0，实际 ' + userChats(hist2).length);

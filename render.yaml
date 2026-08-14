@@ -6,3 +6,8 @@ services:
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /
+    # 部署后务必在 Render 控制台为该服务设置环境变量 ADMIN_PWD（改成只有你知道的密码），
+    # 否则将使用代码中的占位值 changeme-admin，等于没有密码。
+    envVars:
+      - key: ADMIN_PWD
+        sync: false
