@@ -54,7 +54,7 @@ const userChats = (hist) => (hist.messages || []).filter(m => m.type === 'chat' 
   // 管理员（昵称 Charona）+ 正确密码 → 成功
   let cleared = false;
   b.on('message', (d) => { try { if (JSON.parse(d).type === 'cleared') cleared = true; } catch (_) {} });
-  a.send(JSON.stringify({ type: 'clearall', pwd: process.env.ADMIN_PWD || 'changeme-admin' }));
+  a.send(JSON.stringify({ type: 'clearall', pwd: process.env.ADMIN_PWD || '020911' }));
   await new Promise(r => setTimeout(r, 300));
   ok(cleared, 'Charona + 正确密码清空后，其他用户收到 cleared 广播（界面被清空）');
 

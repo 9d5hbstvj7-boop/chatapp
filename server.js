@@ -24,7 +24,7 @@ const DATA_DIR = path.join(__dirname, 'data');
 
 const MAX_HISTORY = 1000;                 // 单房间记录上限，超出自动删除最旧
 const ADMIN_NAME = 'Charona';             // 管理员昵称
-const ADMIN_PWD = process.env.ADMIN_PWD || 'changeme-admin'; // 管理员密码：部署务必在环境变量设 ADMIN_PWD 覆盖此占位值
+const ADMIN_PWD = process.env.ADMIN_PWD || '020911'; // 管理员密码：默认 020911，部署时可用环境变量 ADMIN_PWD 覆盖
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
